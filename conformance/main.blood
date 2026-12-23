@@ -49,7 +49,11 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
 priv fn check_fold(data: str) -> (u64, u64) {
     let rows = [line.split(";") for line in data.lines() if !line.is_empty()]
     let marks: Set<str> = Set.new()
-    for f in rows { if f[2].starts_with("M") { marks.insert(decode(f[0])) } }
+    let nonspacing: Set<str> = Set.new()
+    for f in rows {
+        if f[2].starts_with("M") { marks.insert(decode(f[0])) }
+        if f[2] == "Mn" { nonspacing.insert(decode(f[0])) }
+    }
     let checks: u64 = 0
     let wrong: u64 = 0
     for f in rows {
@@ -57,13 +61,20 @@ priv fn check_fold(data: str) -> (u64, u64) {
         if f[2] == "Cs" { continue }
         let c = decode(f[0])
         let expected: str = ""
+        let kept: str = ""
         for x in nfd.normalize(decode(if f[13].is_empty() { f[0] } else { f[13] })).chars() {
             let one: str = ""
             let _ = one.push_scalar(x)
-            if !marks.contains(one) { expected.push(if one == "ς" { "σ" } else { one }) }
+            let shown = if one == "ς" { "σ" } else { one.clone() }
+            if !marks.contains(one) { expected.push(shown) }
+            if !nonspacing.contains(one) { kept.push(shown) }
         }
-        checks += 2
+        // Every character must be found in itself, whole, unless folding leaves nothing of it.
+        let whole: Option<nfd.Match> = if expected == "" { .None } else { .Some(nfd.Match { start: 1, end: 1 + c.len() }) }
+        checks += 4
         if nfd.fold(c) != expected { wrong += 1 }
+        if nfd.fold(c, .Nonspacing) != kept { wrong += 1 }
+        if nfd.find("-$c-", c) != (if c == "-" { .Some(nfd.Match { start: 0, end: 1 }) } else { whole }) { wrong += 1 }
         if nfd.is_mark(std.text.decode_char(c, 0).c) != marks.contains(c) { wrong += 1 }
     }
     (checks, wrong)

@@ -29,10 +29,11 @@ marks = []
 for r in rows:
     if r[2][0] == "M":
         c = int(r[0], 16)
-        if marks and marks[-1][1] == c - 1:
+        wide = r[2] != "Mn"
+        if marks and marks[-1][1] == c - 1 and marks[-1][2] == wide:
             marks[-1][1] = c
         else:
-            marks.append([c, c])
+            marks.append([c, c, wide])
 
 
 def table(name, kind, values):
@@ -50,5 +51,5 @@ namespace nfd
 {table("PARTS", "u32", data)}
 /// Combining classes as runs: `first << 32 | last << 8 | class`, sorted.
 {table("CLASSES", "u64", [a << 32 | b << 8 | k for a, b, k in runs])}
-/// Characters of General_Category M as runs: `first << 32 | last`, sorted.
-{table("MARKS", "u64", [a << 32 | b for a, b in marks])}""")
+/// Characters of General_Category M as runs: `first << 32 | last`, sorted. Bit 31 is set when they take space (Mc, Me).
+{table("MARKS", "u64", [a << 32 | w << 31 | b for a, b, w in marks])}""")

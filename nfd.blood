@@ -1,4 +1,4 @@
-/// Unicode canonical decomposition (NFD), from the Unicode 16.0.0 data, and text folded for search.
+/// Unicode canonical decomposition (NFD), from the Unicode 16.0.0 data, and text folded and searched without case or accents.
 namespace nfd
 
 /// Index of the last item of `table` whose `item >> shift` is at most `c`.
@@ -63,18 +63,44 @@ pub fn normalize(s: str) -> str {
     out.finish()
 }
 
+/// Which marks folding leaves out.
+@derive(Copy, Eq, Show)
+pub enum Marks {
+    /// Every mark, General_Category M: also the vowel signs that follow a letter in many Asian scripts.
+    All
+    /// Only marks that take no space of their own (Mn), such as the accents of Latin, Greek and Cyrillic.
+    Nonspacing
+}
+
+/// The run of `MARKS` that holds `c`.
+priv fn mark_run(c: u32) -> Option<u64> {
+    if c < 0x300 { return .None }
+    let i = last_at_most(MARKS, 32, c.to_u64())?
+    if c.to_u64() <= MARKS[i] & 0x7FFFFFFF { .Some(MARKS[i]) } else { .None }
+}
+
 /// Whether `c` is a combining mark (General_Category M): accents, but also the vowel signs of many Asian scripts.
-pub fn is_mark(c: u32) -> bool {
-    if c < 0x300 { return false }
-    let .Some(i) = last_at_most(MARKS, 32, c.to_u64()) else { return false }
-    c.to_u64() <= MARKS[i] & 0xFFFFFFFF
+pub fn is_mark(c: u32) -> bool { mark_run(c) is .Some(_) }
+
+priv fn dropped(c: u32, drop: Marks) -> bool {
+    let .Some(run) = mark_run(c) else { return false }
+    drop == Marks.All || run & 0x80000000 == 0
+}
+
+/// Replaces `out` with what is left of `c`: often one scalar, none for a mark, up to three for a Hangul syllable.
+priv fn fold_scalar(c: u32, drop: Marks, mut parts: Vec<u32>, mut out: Vec<u32>) {
+    parts.clear()
+    out.clear()
+    decompose_into(std.text.lower_char(std.text.Char(c)), mut parts)
+    for p in parts { if !dropped(p, drop) { out.push(if p == 0x3C2 { 0x3C3 } else { p }) } }
 }
 
 /// `s` in lowercase and without marks, for comparing and searching: `"PERCHÉ"` is `"perche"`.
 /// One scalar at a time, so `ß` stays `ß`; `ς` becomes `σ`. Folding twice changes nothing.
-pub fn fold(s: str) -> str {
+pub fn fold(s: str, drop: Marks = .All) -> str {
     let out = std.text.Builder.with_capacity(s.len())
     let parts: Vec<u32> = []
+    let left: Vec<u32> = []
     let at: u64 = 0
     while at < s.len() {
         let d = std.text.decode_char(s, at)
@@ -83,12 +109,61 @@ pub fn fold(s: str) -> str {
             let _ = out.push_scalar(std.text.ascii_lower(d.c.to_u8()).to_u32())
             continue
         }
-        parts.clear()
-        decompose_into(std.text.lower_char(d.c), mut parts)
-        for c in parts { if !is_mark(c) { let _ = out.push_scalar(if c == 0x3C2 { 0x3C3 } else { c }) } }
+        fold_scalar(d.c, drop, mut parts, mut left)
+        for c in left { let _ = out.push_scalar(c) }
     }
     out.finish()
 }
+
+/// Bytes `start..end` of the text that was searched, always whole characters with the marks that follow them.
+@derive(Copy, Eq, Show)
+pub struct Match { pub start: u64, pub end: u64 }
+
+/// Walks a text and its folded form together.
+struct Walk { at: u64 = 0, folded: u64 = 0, parts: Vec<u32> = [], left: Vec<u32> = [] }
+
+/// The length of the next character, and of what folding leaves of it.
+fn Walk.next(mut w: Walk, s: str, drop: Marks) -> (u64, u64) {
+    let d = std.text.decode_char(s, w.at)
+    if d.c < 128 { return (1, 1) }
+    fold_scalar(d.c, drop, mut w.parts, mut w.left)
+    let n: u64 = 0
+    for c in w.left { n += if c < 0x80 { 1 } else if c < 0x800 { 2 } else if c < 0x10000 { 3 } else { 4 } }
+    (d.len, n)
+}
+
+/// Where `what` occurs in `text`, ignoring case and marks as `fold` does. The offsets are those of `text`, not of its folded form.
+/// Matches do not overlap; at most `max` of them. Nothing is found when `what` is empty or only marks.
+/// A character found in part counts whole: `"하"` is found in `"한"`.
+pub fn find_all(text: str, what: str, max: u64 = std.u64.MAX, drop: Marks = .All) -> Vec<Match> {
+    let out: Vec<Match> = []
+    let needle = fold(what, drop)
+    if needle.is_empty() { return out }
+    let hay = fold(text, drop)
+    let w = Walk {}
+    while out.len() < max {
+        let .Some(hit) = std.text.find_sub_in(hay, w.folded, hay.len(), needle) else { break }
+        // To the character that holds the first byte, past any mark before it.
+        while true {
+            let (long, short) = w.next(text, drop)
+            if w.folded + short > hit { break }
+            w.at += long
+            w.folded += short
+        }
+        let start = w.at
+        while w.at < text.len() {
+            let (long, short) = w.next(text, drop)
+            if w.folded >= hit + needle.len() && short > 0 { break }
+            w.at += long
+            w.folded += short
+        }
+        out.push(Match { start, end: w.at })
+    }
+    out
+}
+
+/// The first match of `find_all`.
+pub fn find(text: str, what: str, drop: Marks = .All) -> Option<Match> { find_all(text, what, 1, drop).get_cloned(0) }
 
 /// The words of `s`, folded: runs of letters and numbers. `"L'Été, 2024"` gives `l`, `ete`, `2024`.
 pub fn words(s: str) -> Vec<str> {
