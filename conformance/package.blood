@@ -1,0 +1,6 @@
+/// Checks `nfd` against the official conformance file.
+Package {
+    name: "conformance"
+    entry: "conformance.main"
+    deps: [Dep { name: "nfd", source: .Path { path: ".." } }]
+}

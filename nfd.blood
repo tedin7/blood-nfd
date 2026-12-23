@@ -1,0 +1,64 @@
+/// Unicode canonical decomposition (NFD), from the Unicode 16.0.0 data.
+namespace nfd
+
+/// Index of the last item of `table` whose `item >> shift` is at most `c`.
+priv fn last_at_most(table: [u64], shift: u64, c: u64) -> Option<u64> {
+    let lo: u64 = 0
+    let hi = table.len
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        if table[mid] >> shift <= c { lo = mid + 1 } else { hi = mid }
+    }
+    if lo == 0 { .None } else { .Some(lo - 1) }
+}
+
+/// Appends the full canonical decomposition of `c`, or `c` itself. Marks are not reordered.
+pub fn decompose_into(c: u32, mut out: Vec<u32>) {
+    if c < 0xC0 { out.push(c); return }
+    if c >= 0xAC00 && c <= 0xD7A3 {
+        let s = c - 0xAC00
+        out.push(0x1100 + s / 588)
+        out.push(0x1161 + s % 588 / 28)
+        if s % 28 != 0 { out.push(0x11A7 + s % 28) }
+        return
+    }
+    if last_at_most(MAPS, 16, c.to_u64()) is .Some(i) && MAPS[i] >> 16 == c.to_u64() {
+        let from = (MAPS[i] & 0xFFFF) >> 3
+        for part in PARTS[from..from + (MAPS[i] & 7)] { out.push(part) }
+        return
+    }
+    out.push(c)
+}
+
+/// Canonical_Combining_Class of `c`; 0 for a base character.
+pub fn combining_class(c: u32) -> u8 {
+    if c < 0x300 { return 0 }
+    let .Some(i) = last_at_most(CLASSES, 32, c.to_u64()) else { return 0 }
+    if c.to_u64() <= (CLASSES[i] >> 8) & 0xFFFFFF { (CLASSES[i] & 0xFF).to_u8() } else { 0 }
+}
+
+/// `s` in Normalization Form D.
+pub fn normalize(s: str) -> str {
+    if s.is_ascii() { return s.clone() }
+    let scalars: Vec<u32> = []
+    for c: u32 in s.chars() { decompose_into(c, mut scalars) }
+    // Marks between two base characters go in order of class; equal classes keep their order.
+    let from: u64 = 0
+    while from < scalars.len() {
+        let keys: Vec<u64> = []
+        while from + keys.len() < scalars.len() {
+            let at = from + keys.len()
+            let class = combining_class(scalars[at])
+            if class == 0 { break }
+            keys.push(class.to_u64() << 53 | at << 21 | scalars[at].to_u64())
+        }
+        if keys.len() > 1 {
+            keys.sort()
+            for i in 0..keys.len() { scalars[from + i] = (keys[i] & 0x1FFFFF).to_u32() }
+        }
+        from += keys.len() + 1
+    }
+    let out = std.text.Builder.with_capacity(s.len() + 8)
+    for c in scalars { let _ = out.push_scalar(c) }
+    out.finish()
+}

@@ -1,0 +1,6 @@
+/// Unicode canonical decomposition (NFD).
+Package {
+    name: "nfd"
+    version: "0.1.0"
+    deps: []
+}

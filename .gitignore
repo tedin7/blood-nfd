@@ -1,0 +1,5 @@
+.blood/
+*.txt
+!UNICODE-LICENSE.txt
+__pycache__/
+conformance-check

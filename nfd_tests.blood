@@ -1,0 +1,21 @@
+namespace nfd
+
+test "accents, Hangul and singletons come apart" {
+    assert normalize("perché ÀÈ") == "perche\u{301} A\u{300}E\u{300}"
+    assert normalize("한") == "\u{1112}\u{1161}\u{11AB}"
+    assert normalize("\u{212B}") == "A\u{30A}"
+    assert normalize("\u{1F82}") == "\u{3B1}\u{313}\u{300}\u{345}"
+    assert normalize("") == ""
+}
+
+test "marks are sorted by class, equal classes keep their order" {
+    assert normalize("a\u{301}\u{323}") == "a\u{323}\u{301}"
+    assert normalize("a\u{301}\u{300}") == "a\u{301}\u{300}"
+    assert combining_class(0x301) == 230 && combining_class(0x323) == 220 && combining_class('a') == 0
+}
+
+test "a long run of marks is still sorted, and quickly" {
+    let marks = 100_000u64
+    let text = "a${"\u{301}\u{323}".repeat(marks)}b"
+    assert normalize(text) == "a${"\u{323}".repeat(marks)}${"\u{301}".repeat(marks)}b"
+}

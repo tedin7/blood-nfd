@@ -1,0 +1,42 @@
+/// Reads NormalizationTest.txt and checks every NFD rule in it, then that every other code point is left alone.
+namespace conformance
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let path = std.sys.Env.arg(0) ?? "NormalizationTest.txt"
+    let read: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(text) = read else {
+        std.sys.Stdio.eprintln("cannot read $path")
+        return 2
+    }
+    let listed: Vec<bool> = [false for _ in 0..0x110000]
+    let checks: u64 = 0
+    let wrong: u64 = 0
+    let part1 = false
+    for line in text.lines() {
+        if line.starts_with("@") { part1 = line.starts_with("@Part1") }
+        if line.is_empty() || line.starts_with("#") || line.starts_with("@") { continue }
+        // source; NFC; NFD; NFKC; NFKD
+        let c = [decode(x) for x in line.split(";")]
+        for pair in [(0u64, 2u64), (1, 2), (2, 2), (3, 4), (4, 4)] {
+            checks += 1
+            if nfd.normalize(c[pair.0]) != c[pair.1] { wrong += 1 }
+        }
+        if part1 { listed[std.text.decode_char(c[0], 0).c.to_u64()] = true }
+    }
+    for c in 0..0x110000u32 {
+        if listed[c.to_u64()] || (c >= 0xD800 && c < 0xE000) { continue }
+        let s: str = ""
+        let _ = s.push_scalar(c)
+        checks += 1
+        if nfd.normalize(s) != s { wrong += 1 }
+    }
+    std.sys.Stdio.write_out("$checks checks, $wrong wrong\n") ?? ()
+    if wrong == 0 { 0 } else { 1 }
+}
+
+/// "0061 0301" to the text it stands for.
+priv fn decode(hex: str) -> str {
+    let out: str = ""
+    for h in hex.split(" ") { let _ = out.push_scalar((std.num.parse_u64_radix(h, 16) ?? 0xFFFD).to_u32()) }
+    out
+}
