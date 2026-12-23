@@ -1,4 +1,5 @@
 /// Reads NormalizationTest.txt and checks every NFD rule in it, then that every other code point is left alone.
+/// With UnicodeData.txt as second argument it also checks `is_mark` and `fold` on every character listed there.
 namespace conformance
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
@@ -30,8 +31,42 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
         checks += 1
         if nfd.normalize(s) != s { wrong += 1 }
     }
+    if std.sys.Env.arg(1) is .Some(data) {
+        let rows: Option<str> = try std.sys.Fs.read_text(data)
+        let .Some(characters) = rows else {
+            std.sys.Stdio.eprintln("cannot read $data")
+            return 2
+        }
+        let r = check_fold(characters)
+        checks += r.0
+        wrong += r.1
+    }
     std.sys.Stdio.write_out("$checks checks, $wrong wrong\n") ?? ()
     if wrong == 0 { 0 } else { 1 }
+}
+
+/// How many checks, and how many wrong. A character must fold to its simple lowercase form, decomposed, without marks.
+priv fn check_fold(data: str) -> (u64, u64) {
+    let rows = [line.split(";") for line in data.lines() if !line.is_empty()]
+    let marks: Set<str> = Set.new()
+    for f in rows { if f[2].starts_with("M") { marks.insert(decode(f[0])) } }
+    let checks: u64 = 0
+    let wrong: u64 = 0
+    for f in rows {
+        // Surrogates are not characters.
+        if f[2] == "Cs" { continue }
+        let c = decode(f[0])
+        let expected: str = ""
+        for x in nfd.normalize(decode(if f[13].is_empty() { f[0] } else { f[13] })).chars() {
+            let one: str = ""
+            let _ = one.push_scalar(x)
+            if !marks.contains(one) { expected.push(if one == "ς" { "σ" } else { one }) }
+        }
+        checks += 2
+        if nfd.fold(c) != expected { wrong += 1 }
+        if nfd.is_mark(std.text.decode_char(c, 0).c) != marks.contains(c) { wrong += 1 }
+    }
+    (checks, wrong)
 }
 
 /// "0061 0301" to the text it stands for.

@@ -19,3 +19,23 @@ test "a long run of marks is still sorted, and quickly" {
     let text = "a${"\u{301}\u{323}".repeat(marks)}b"
     assert normalize(text) == "a${"\u{323}".repeat(marks)}${"\u{301}".repeat(marks)}b"
 }
+
+test "fold drops case and marks, in either spelling" {
+    assert fold("PERCHÉ") == "perche" && fold("PERCHE\u{301}") == "perche"
+    assert fold("Ångström, Straße 7!") == "angstrom, straße 7!"
+    assert fold("ΟΔΌΣ") == fold("οδός") && fold("οδός") == "οδοσ"
+    assert fold("İI") == "ii" && fold("Йй") == "ии"
+    assert fold("") == "" && fold("\u{301}") == ""
+}
+
+test "words are runs of letters and numbers" {
+    assert words("L'Été, 2024!") == ["l", "ete", "2024"]
+    assert words("  Città-Alta_x²") == ["citta", "alta", "x²"]
+    assert words("e\u{301}te\u{301}") == ["ete"] && words("漢字 かな") == ["漢字", "かな"]
+    assert words("") == [] && words(" -- ") == []
+}
+
+test "marks" {
+    assert is_mark(0x301) && is_mark(0x20DD) && is_mark(0x903) && is_mark(0xE0100)
+    assert !is_mark('a') && !is_mark(0x2FF) && !is_mark(0x6F22) && !is_mark(0x10FFFF)
+}

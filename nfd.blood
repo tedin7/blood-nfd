@@ -1,4 +1,4 @@
-/// Unicode canonical decomposition (NFD), from the Unicode 16.0.0 data.
+/// Unicode canonical decomposition (NFD), from the Unicode 16.0.0 data, and text folded for search.
 namespace nfd
 
 /// Index of the last item of `table` whose `item >> shift` is at most `c`.
@@ -61,4 +61,51 @@ pub fn normalize(s: str) -> str {
     let out = std.text.Builder.with_capacity(s.len() + 8)
     for c in scalars { let _ = out.push_scalar(c) }
     out.finish()
+}
+
+/// Whether `c` is a combining mark (General_Category M): accents, but also the vowel signs of many Asian scripts.
+pub fn is_mark(c: u32) -> bool {
+    if c < 0x300 { return false }
+    let .Some(i) = last_at_most(MARKS, 32, c.to_u64()) else { return false }
+    c.to_u64() <= MARKS[i] & 0xFFFFFFFF
+}
+
+/// `s` in lowercase and without marks, for comparing and searching: `"PERCHÉ"` is `"perche"`.
+/// One scalar at a time, so `ß` stays `ß`; `ς` becomes `σ`. Folding twice changes nothing.
+pub fn fold(s: str) -> str {
+    let out = std.text.Builder.with_capacity(s.len())
+    let parts: Vec<u32> = []
+    let at: u64 = 0
+    while at < s.len() {
+        let d = std.text.decode_char(s, at)
+        at += d.len
+        if d.c < 128 {
+            let _ = out.push_scalar(std.text.ascii_lower(d.c.to_u8()).to_u32())
+            continue
+        }
+        parts.clear()
+        decompose_into(std.text.lower_char(d.c), mut parts)
+        for c in parts { if !is_mark(c) { let _ = out.push_scalar(if c == 0x3C2 { 0x3C3 } else { c }) } }
+    }
+    out.finish()
+}
+
+/// The words of `s`, folded: runs of letters and numbers. `"L'Été, 2024"` gives `l`, `ete`, `2024`.
+pub fn words(s: str) -> Vec<str> {
+    let folded = fold(s)
+    let out: Vec<str> = []
+    let from: Option<u64> = .None
+    let at: u64 = 0
+    while at < folded.len() {
+        let d = std.text.decode_char(folded, at)
+        if std.text.is_alphanumeric(d.c) {
+            if from is .None { from = .Some(at) }
+        } else if from is .Some(a) {
+            out.push(folded[a..at].clone())
+            from = .None
+        }
+        at += d.len
+    }
+    if from is .Some(a) { out.push(folded[a..].clone()) }
+    out
 }
