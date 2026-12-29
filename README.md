@@ -1,5 +1,7 @@
 # blood-nfd
 
+[![BloodPkg](https://bloodpkg.org/badge/tedin7/blood-nfd.svg)](https://bloodpkg.org/pkg/tedin7/blood-nfd/)
+
 Unicode canonical decomposition (NFD) for [Blood](https://github.com/anomalyco/blood), and text folded for search:
 lowercase, no accents, split into words, or found in the original text. Pure Blood, no dependencies.
 
