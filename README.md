@@ -18,6 +18,15 @@
   <a href="https://bloodpkg.org/pkg/tedin7/accento/"><img src="https://bloodpkg.org/badge/tedin7/accento.svg" alt="BloodPkg"></a>
 </p>
 
+<p align="center">
+  <a href="https://tedin7.github.io/accento/">
+    <picture>
+      <source srcset="site/demo.webp" type="image/webp">
+      <img src="site/headline.png" width="800" alt="accento live demo preview">
+    </picture>
+  </a>
+</p>
+
 Unicode canonical decomposition (NFD) for [Blood](https://github.com/anomalyco/blood), and text folded for search: lowercase, no accents, split into words, or found in the original text. Pure Blood, no dependencies.
 
 `é` can be one code point (`U+00E9`) or two (`e` and `U+0301`). They look the same and compare as different. NFD gives both the same form, and separates accents from letters, which is the first step of a search that ignores them.
