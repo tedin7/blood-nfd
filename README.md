@@ -1,22 +1,42 @@
-# accento
+<p align="center">
+  <a href="https://tedin7.github.io/accento/">
+    <img src="site/headline.png" alt="accento — Unicode 16.0.0 NFD & search folding for Blood" width="838">
+  </a>
+</p>
 
-[![BloodPkg](https://bloodpkg.org/badge/tedin7/accento.svg)](https://bloodpkg.org/pkg/tedin7/accento/)
+<p align="center">
+  <a href="https://tedin7.github.io/accento/">Live Demo</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a> ·
+  <a href="JOIN.md">Join with an agent</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="skills/accento/SKILL.md">Agent Skill</a> ·
+  <a href="llms.txt">llms.txt</a>
+</p>
 
-[![CI](https://github.com/tedin7/accento/actions/workflows/ci.yml/badge.svg)](https://github.com/tedin7/accento/actions/workflows/ci.yml) &nbsp; [Roadmap](docs/ROADMAP.md) · [Join with an agent](JOIN.md) · [Contributing](CONTRIBUTING.md) · [llms.txt](llms.txt)
+<p align="center">
+  <a href="https://github.com/tedin7/accento/actions/workflows/ci.yml"><img src="https://github.com/tedin7/accento/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://bloodpkg.org/pkg/tedin7/accento/"><img src="https://bloodpkg.org/badge/tedin7/accento.svg" alt="BloodPkg"></a>
+</p>
 
-Unicode canonical decomposition (NFD) for [Blood](https://github.com/anomalyco/blood), and text folded for search:
-lowercase, no accents, split into words, or found in the original text. Pure Blood, no dependencies.
+Unicode canonical decomposition (NFD) for [Blood](https://github.com/anomalyco/blood), and text folded for search: lowercase, no accents, split into words, or found in the original text. Pure Blood, no dependencies.
 
-`é` can be one code point (`U+00E9`) or two (`e` and `U+0301`). They look the same and compare as different.
-NFD gives both the same form, and separates accents from letters, which is the first step of a search that ignores them.
+`é` can be one code point (`U+00E9`) or two (`e` and `U+0301`). They look the same and compare as different. NFD gives both the same form, and separates accents from letters, which is the first step of a search that ignores them.
 
 This is an independent project. It is not part of Blood and is not made by the Blood team.
 
-## Use
+## Install
 
 ```sh
 blood pkg add github:tedin7/accento@v0.3.0 --name nfd
 ```
+
+Use with a coding agent:
+
+```sh
+npx skills add tedin7/accento
+```
+
+## Quickstart
 
 ```blood
 namespace app
@@ -38,37 +58,30 @@ test "the place in the original text" {
 }
 ```
 
-| Function | What it does |
-|---|---|
-| `nfd.normalize(s) -> str` | `s` in Normalization Form D |
-| `nfd.decompose_into(c, mut out)` | appends the full decomposition of one scalar, without reordering marks |
-| `nfd.fold(s, drop) -> str` | `s` in lowercase and without marks, for comparing; not for showing |
-| `nfd.find_all(text, what, max, drop) -> Vec<nfd.Match>` | where `what` occurs in `text` when both are folded: `start` and `end` are byte offsets in `text` |
-| `nfd.find(text, what, drop) -> Option<nfd.Match>` | the first of those |
-| `nfd.words(s) -> Vec<str>` | the runs of letters and numbers of `s`, folded |
-| `nfd.is_mark(c) -> bool` | General_Category M |
-| `nfd.combining_class(c) -> u8` | Canonical_Combining_Class, 0 for a base character |
+## You need | You write
 
-`max` and `drop` can be left out. `drop` says which marks to ignore: `nfd.Marks.All`, the default, or `nfd.Marks.Nonspacing`,
-which keeps the marks that take space, such as many vowel signs of Indic scripts.
+| You need | You write |
+| --- | --- |
+| Canonical NFD string | `nfd.normalize("perch\u{E9}")` |
+| Case & accent-folded key | `nfd.fold("PERCHÉ")` *(or `Marks.Nonspacing`)* |
+| Find spans in original text | `nfd.find_all("Il Caffè", "CAFFE")` |
+| First match only | `nfd.find(text, "zurich")` |
+| Split into folded words | `nfd.words("L'Été, 2024!")` |
+| Check combining mark / class | `nfd.is_mark(c)` · `nfd.combining_class(c)` |
 
-A match is always whole characters, with the marks that follow them, so it can be highlighted or replaced as it is.
-A character found in part counts whole: `하` is found in `한`. Matches do not overlap, and a `what` that is empty or only marks finds nothing.
+`max` and `drop` can be left out. `drop` selects `nfd.Marks.All` (default) or `nfd.Marks.Nonspacing` (keeps spacing marks such as Indic vowel signs). Matches are always whole characters with trailing marks, never overlap, and empty/mark-only queries find nothing.
 
 ## Limits
 
-- NFD only. There is no NFC, NFKC or NFKD, and no streaming or "is it already normalized" check.
-- `fold` works one character at a time: `ß` does not become `ss`, and a ligature such as `ﬁ` stays whole. Both `σ` and `ς` give `σ`.
-- `fold` drops every mark, so scripts that write vowels as marks (Devanagari, Thai, ...) lose them; with `Nonspacing` they lose only some. Compare two folded texts; do not show them.
-- `find_all` folds the whole text at every call: about 5 to 35 ms for 1 MB on one x86-64 server, depending on the script and on how many matches there are.
-- `words` does not segment languages written without spaces: a run of Chinese characters is one word.
-- Unicode 16.0.0; lowercase and "is a letter or a number" come from Blood's `std.text`, which may be newer. Characters added later are left as they are.
-- Written and tested with Blood 0.0.19, which is pre-alpha: a newer compiler may need changes here.
+- NFD only (no NFC, NFKC, NFKD, streaming, or `is_nfd` check yet).
+- `fold` works one character at a time: `ß` stays `ß`, ligatures like `ﬁ` stay whole, both `σ` and `ς` fold to `σ`.
+- `fold` drops every mark by default; compare folded strings, do not show them to users.
+- `find_all` folds the haystack per call (~5–35 ms per 1 MB on x86-64).
+- `words` does not segment unspaced scripts (e.g. CJK).
+- Unicode 16.0.0; lowercase and letter/number checks come from Blood's `std.text`.
+- Originally verified with Blood 0.0.19 (pre-alpha).
 
 ## Checks
-
-`blood test` runs the unit tests. The full check reads the official
-[NormalizationTest.txt](https://www.unicode.org/Public/16.0.0/ucd/NormalizationTest.txt), which is not in this repository:
 
 ```sh
 curl -O https://www.unicode.org/Public/16.0.0/ucd/NormalizationTest.txt
@@ -77,16 +90,18 @@ blood build conformance.main --release -o conformance-check
 ./conformance-check NormalizationTest.txt UnicodeData.txt
 ```
 
-It tests every NFD rule in the file, then that each code point the file does not list stays unchanged.
-With `UnicodeData.txt` it also checks `is_mark`, `fold` and `find` on every character listed there.
-Version 0.3.0 prints `1355244 checks, 0 wrong` with Blood 0.0.19 on Linux x86-64.
+Version 0.3.0 prints `1355244 checks, 0 wrong` with Blood 0.0.19 on Linux x86-64. `table.blood` is generated by `tools/generate.py`.
 
-`table.blood` is generated from
-[UnicodeData.txt](https://www.unicode.org/Public/16.0.0/ucd/UnicodeData.txt) by `tools/generate.py`.
+## Help build it
+
+Paste this into your coding agent to pick up an [open issue](https://github.com/tedin7/accento/issues):
+
+```text
+Clone https://github.com/tedin7/accento, read AGENTS.md, JOIN.md, and docs/ROADMAP.md, pick one open issue, implement it with zero dependencies and zero unsafe, verify with `blood check --all-errors`, `blood lint`, and `BLOOD_NO_VERDICT_CACHE=1 blood test`, and open a focused PR.
+```
+
+See [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). The tables are derived from the Unicode Character Database, under the
-[Unicode License V3](UNICODE-LICENSE.txt).
-
-Written with the help of an AI assistant (Claude).
+[MIT](LICENSE). Tables derived from Unicode Character Database under [Unicode License V3](UNICODE-LICENSE.txt). Written with AI assistance (Claude).
