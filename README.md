@@ -2,6 +2,8 @@
 
 [![BloodPkg](https://bloodpkg.org/badge/tedin7/blood-nfd.svg)](https://bloodpkg.org/pkg/tedin7/blood-nfd/)
 
+[![CI](https://github.com/tedin7/blood-nfd/actions/workflows/ci.yml/badge.svg)](https://github.com/tedin7/blood-nfd/actions/workflows/ci.yml) &nbsp; [Roadmap](docs/ROADMAP.md) · [Join with an agent](JOIN.md) · [Contributing](CONTRIBUTING.md) · [llms.txt](llms.txt)
+
 Unicode canonical decomposition (NFD) for [Blood](https://github.com/anomalyco/blood), and text folded for search:
 lowercase, no accents, split into words, or found in the original text. Pure Blood, no dependencies.
 

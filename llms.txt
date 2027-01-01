@@ -1,0 +1,38 @@
+# blood-nfd
+
+> Pure-Blood Unicode canonical decomposition (NFD, Unicode 16.0.0) and accent/case-insensitive search folding.
+
+## Install
+
+- `blood pkg add github:tedin7/blood-nfd@v0.3.0 --name nfd`
+- Repository: https://github.com/tedin7/blood-nfd
+- Package name: `nfd`
+- Capabilities: caps: [] (zero dependencies, zero unsafe, zero FFI)
+- Toolchain verified: Blood 0.0.28
+
+## What It Does
+
+- Unicode 16.0.0 NFD verified against official UCD `NormalizationTest.txt` + `UnicodeData.txt` (1,355,244 checks, 0 wrong).
+- Search-oriented `fold`, `find`/`find_all` returning safe original byte spans (~5–35 ms per 1 MB on x86-64).
+- Zero external dependencies and pure Blood.
+
+## Key API
+
+- `nfd.normalize(s) -> str` — canonical Normalization Form D.
+- `nfd.fold(s, drop) -> str` — lowercased, mark-stripped search key (`Marks.All` or `Marks.Nonspacing`).
+- `nfd.find_all(text, what, max, drop)` / `nfd.find(...)` — byte-offset matches in the original text aligned to whole grapheme clusters.
+- `nfd.words(s) -> Vec<str>` — folded letter/number word runs.
+- `nfd.is_mark(c)` / `nfd.combining_class(c)` / `nfd.decompose_into(c, mut out)`.
+
+## Verification
+
+- `blood check --all-errors`, `blood lint`, `BLOOD_NO_VERDICT_CACHE=1 blood test`
+
+## Docs & Onboarding
+
+- [README](README.md): Overview, examples, and limits
+- [JOIN.md](JOIN.md): One-line coding-agent prompt and contributor quickstart
+- [docs/ROADMAP.md](docs/ROADMAP.md): Current capabilities and planned expansion
+- [CONTRIBUTING.md](CONTRIBUTING.md): Project layout, local checks, and PR checklist
+- [Issues](https://github.com/tedin7/blood-nfd/issues): Scoped `good first issue` and `help wanted` tasks
+- [Discussions](https://github.com/tedin7/blood-nfd/discussions): Design ideas and questions
