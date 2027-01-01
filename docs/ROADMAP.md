@@ -1,4 +1,4 @@
-# Roadmap — `blood-nfd`
+# Roadmap — `accento`
 
 > Pure-Blood Unicode canonical decomposition (NFD, Unicode 16.0.0) and accent/case-insensitive search folding.
 
@@ -36,6 +36,6 @@
 
 ## Contributing to This Roadmap
 
-- Pick a scoped task from [open issues](https://github.com/tedin7/blood-nfd/issues) or start a thread in [Discussions](https://github.com/tedin7/blood-nfd/discussions).
+- Pick a scoped task from [open issues](https://github.com/tedin7/accento/issues) or start a thread in [Discussions](https://github.com/tedin7/accento/discussions).
 - Coding agents can start immediately via [`JOIN.md`](../JOIN.md).
 - See [`CONTRIBUTING.md`](../CONTRIBUTING.md) for local check, lint, and test steps.

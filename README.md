@@ -1,8 +1,8 @@
-# blood-nfd
+# accento
 
-[![BloodPkg](https://bloodpkg.org/badge/tedin7/blood-nfd.svg)](https://bloodpkg.org/pkg/tedin7/blood-nfd/)
+[![BloodPkg](https://bloodpkg.org/badge/tedin7/accento.svg)](https://bloodpkg.org/pkg/tedin7/accento/)
 
-[![CI](https://github.com/tedin7/blood-nfd/actions/workflows/ci.yml/badge.svg)](https://github.com/tedin7/blood-nfd/actions/workflows/ci.yml) &nbsp; [Roadmap](docs/ROADMAP.md) · [Join with an agent](JOIN.md) · [Contributing](CONTRIBUTING.md) · [llms.txt](llms.txt)
+[![CI](https://github.com/tedin7/accento/actions/workflows/ci.yml/badge.svg)](https://github.com/tedin7/accento/actions/workflows/ci.yml) &nbsp; [Roadmap](docs/ROADMAP.md) · [Join with an agent](JOIN.md) · [Contributing](CONTRIBUTING.md) · [llms.txt](llms.txt)
 
 Unicode canonical decomposition (NFD) for [Blood](https://github.com/anomalyco/blood), and text folded for search:
 lowercase, no accents, split into words, or found in the original text. Pure Blood, no dependencies.
@@ -15,7 +15,7 @@ This is an independent project. It is not part of Blood and is not made by the B
 ## Use
 
 ```sh
-blood pkg add github:tedin7/blood-nfd@v0.3.0 --name nfd
+blood pkg add github:tedin7/accento@v0.3.0 --name nfd
 ```
 
 ```blood

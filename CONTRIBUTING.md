@@ -1,6 +1,6 @@
-# Contributing to `blood-nfd`
+# Contributing to `accento`
 
-Thanks for contributing to `blood-nfd`! Contributions from both humans and coding agents are welcome. For a fast agent-ready prompt, see [`JOIN.md`](JOIN.md).
+Thanks for contributing to `accento`! Contributions from both humans and coding agents are welcome. For a fast agent-ready prompt, see [`JOIN.md`](JOIN.md).
 
 ## Requirements
 
